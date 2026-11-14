@@ -234,4 +234,8 @@ public class UserDetailsService {
             throw new QueryException("Couldn't perform delete operation");
         }
     }
+
+    public StudentResponse register(){
+        return null;
+    }
 }
