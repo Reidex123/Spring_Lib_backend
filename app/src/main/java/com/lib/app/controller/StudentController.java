@@ -1,3 +1,7 @@
+/**
+ * Student controller, with the request endpoints
+ */
+
 package com.lib.app.controller;
 
 import java.util.List;
@@ -26,11 +30,19 @@ public class StudentController {
 
     private final UserDetailsService studentService;
 
-     @GetMapping("/all")
+    /**
+     * @param
+     * @return
+     */
+    @GetMapping("/all")
     public List<StudentResponse> getAllStaff() {
         return studentService.getAllStudents();
     }
 
+    /**
+     * @param
+     * @return
+     */
     @GetMapping("/{id}")
     public ResponseEntity<StudentResponse> getById(@PathVariable Long id){
         StudentResponse response = studentService.getStudentById(id);
@@ -38,6 +50,10 @@ public class StudentController {
         return ResponseEntity.status(HttpStatus.FOUND).body(response);
     }
 
+    /**
+     * @param
+     * @return
+     */
     @GetMapping("/{studentNumber}")
     public ResponseEntity<StudentResponse> getByStudentNumber(@PathVariable String studentNumber){
 
@@ -46,6 +62,10 @@ public class StudentController {
         return ResponseEntity.status(HttpStatus.FOUND).body(response);
     }
     
+    /**
+     * @param
+     * @return
+     */
     @PostMapping
     public ResponseEntity<StudentResponse> createStudent(@Valid @RequestBody RegisterStudentRequest request){
         StudentResponse response = studentService.createStudent(request);
@@ -53,11 +73,19 @@ public class StudentController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    /**
+     * @param
+     * @return
+     */
     @PostMapping("/register")
     public ResponseEntity<StudentResponse> register(@Valid @RequestBody RegisterStudentRequest request){
         return null;
     }
 
+    /**
+     * @param
+     * @return
+     */
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<StudentResponse> deleteById(@PathVariable Long id){
         StudentResponse response = studentService.deleteStudentById(id);
@@ -65,6 +93,10 @@ public class StudentController {
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
+    /**
+     * @param
+     * @return
+     */
     @DeleteMapping("/delete/{studentNumber}")
     public ResponseEntity<StudentResponse> deleteByStudentNumber(@PathVariable String employeeNumber){
         StudentResponse response = studentService.deleteByStudentNumber(employeeNumber);
