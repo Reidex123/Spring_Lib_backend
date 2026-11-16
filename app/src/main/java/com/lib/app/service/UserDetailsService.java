@@ -235,7 +235,21 @@ public class UserDetailsService {
         }
     }
 
-    public StudentResponse register(){
-        return null;
+    public StudentResponse register(RegisterStudentRequest request){
+        Student student = new Student();
+
+        student.setFirstName(request.firstName());
+        student.setLastName(request.lastName());
+        student.setEmail(request.email());
+        student.setPhone(request.phone());
+        student.setStudentNumber(request.studentNumber());
+        student.setPasswordHash(request.initialPassword());
+
+        Student query = studentRepository.save(student);
+
+        return new StudentResponse(query.getUserId(), query.getFirstName(), 
+                                    query.getLastName(), query.getEmail(), 
+                                    query.getPhone(), query.getStudentNumber(), 
+                                    query.getStatus(), query.getRegisteredOn());
     }
 }
