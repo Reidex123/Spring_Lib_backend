@@ -79,7 +79,9 @@ public class StudentController {
      */
     @PostMapping("/register")
     public ResponseEntity<StudentResponse> register(@Valid @RequestBody RegisterStudentRequest request){
-        return null;
+        StudentResponse response = studentService.register(request);
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     /**
