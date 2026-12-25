@@ -1,4 +1,4 @@
-# Library System Backend
+# Library System Backend (`In Progress`)
 
 A REST API for managing a single-branch library, built with **Java and Spring Boot**. Students can browse books, request loans, reserve unavailable titles, and manage fines. Library staff manage books, loans, returns, and students, while administrators manage staff accounts.
 
