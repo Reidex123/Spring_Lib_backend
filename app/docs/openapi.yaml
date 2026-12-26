@@ -1,0 +1,432 @@
+openapi: 3.0.3
+info:
+  title: University Library System API
+  version: 1.0.0
+  description: Security-hardened REST API for catalogue discovery, student loans, reservation queues, fine settlement, staff desk operations, and admin governance.
+servers:
+  - url: https://localhost:8443
+    description: Local HTTPS/TLSv1.3 profile (spring.profiles.active=https)
+  - url: http://localhost:8080
+    description: Local HTTP development profile
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          nullable: true
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+paths:
+  /api/v1/health:
+    get:
+      summary: Service health status
+      responses:
+        '200':
+          description: Service is up
+  /api/v1/security/status:
+    get:
+      summary: Live transport, JWT, and security header posture
+      responses:
+        '200':
+          description: Security posture metadata
+  /api/v1/auth/login:
+    post:
+      summary: Authenticate with university email and password
+      responses:
+        '200':
+          description: JWT issued
+        '401':
+          description: Invalid credentials
+        '403':
+          description: Suspended account
+  /api/v1/auth/register:
+    post:
+      summary: Self-register a STUDENT account
+      responses:
+        '201':
+          description: Account created and JWT issued
+        '409':
+          description: Email already exists
+  /api/v1/auth/me:
+    get:
+      summary: Get authenticated user profile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profile returned
+        '401':
+          description: Authentication required
+  /api/v1/auth/forgot-password:
+    post:
+      summary: Request password reset instructions (neutral anti-enumeration response)
+      responses:
+        '200':
+          description: Request accepted
+  /api/v1/auth/logout:
+    post:
+      summary: Record sign-out audit event
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Signed out
+  /api/v1/books:
+    get:
+      summary: Search and filter the public catalogue
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching books
+  /api/v1/books/{id}:
+    get:
+      summary: Retrieve full book metadata and physical copy breakdown
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Book details
+        '404':
+          description: Book not found
+  /api/v1/categories:
+    get:
+      summary: List distinct catalogue categories
+      responses:
+        '200':
+          description: Category list
+  /api/v1/loans/my:
+    get:
+      summary: List authenticated user's loans
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Loan records
+  /api/v1/loans/request:
+    post:
+      summary: Request a loan for an available book copy
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Loan request created
+        '409':
+          description: Unpaid fines pause borrowing, duplicate loan, or no shelf copies
+  /api/v1/loans/{id}/renew:
+    post:
+      summary: Renew an active eligible loan
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Loan renewed
+        '403':
+          description: Ownership violation
+  /api/v1/loans/{id}:
+    delete:
+      summary: Cancel a pending loan pickup request
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Cancelled
+  /api/v1/reservations/my:
+    get:
+      summary: List authenticated user's reservations and queue positions
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Reservation records
+  /api/v1/reservations:
+    post:
+      summary: Place a reservation on a title
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Reservation created
+  /api/v1/reservations/{id}:
+    delete:
+      summary: Cancel a reservation and re-index queue
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Cancelled
+  /api/v1/fines/my:
+    get:
+      summary: Retrieve user fines, unpaid balance, and borrowingPaused status
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Fines summary
+  /api/v1/fines/{id}/pay:
+    post:
+      summary: Pay a single unpaid fine (simulated)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Payment recorded
+  /api/v1/fines/pay-all:
+    post:
+      summary: Pay all unpaid fines and restore borrowing eligibility
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: All unpaid fines settled
+  /api/v1/staff/dashboard:
+    get:
+      summary: Staff KPI dashboard and pickup/overdue/due-today queues
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Staff dashboard metrics
+        '403':
+          description: Requires STAFF or ADMIN role
+  /api/v1/staff/loans:
+    get:
+      summary: List all loans (optional status filter)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Loan list
+  /api/v1/staff/loans/{id}/confirm-pickup:
+    post:
+      summary: Confirm pickup of a requested loan
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Loan activated
+  /api/v1/staff/loans/{id}/return:
+    post:
+      summary: Process book return, calculate overdue fine, promote reservation queue
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Return processed
+  /api/v1/staff/loans/{id}/remind:
+    post:
+      summary: Send/log an overdue or due-soon reminder
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Reminder logged
+  /api/v1/admin/books:
+    post:
+      summary: Create a new catalogue book (STAFF/ADMIN)
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Book created
+  /api/v1/admin/books/{id}:
+    put:
+      summary: Update book metadata (STAFF/ADMIN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Book updated
+    delete:
+      summary: Delete a catalogue book (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Book deleted
+  /api/v1/admin/books/{bookId}/copies:
+    get:
+      summary: List copies for a book (STAFF/ADMIN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: bookId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Physical copies
+    post:
+      summary: Add a physical copy with barcode and condition (STAFF/ADMIN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: bookId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '201':
+          description: Copy added
+  /api/v1/admin/copies/{copyId}:
+    put:
+      summary: Update copy status/condition (STAFF/ADMIN)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: copyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Copy updated
+    delete:
+      summary: Delete a physical copy not on loan (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: copyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Copy deleted
+  /api/v1/admin/users:
+    get:
+      summary: List user accounts filtered by role (ADMIN only)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User directory
+    post:
+      summary: Create a student, staff, or admin account (ADMIN only)
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: User created
+  /api/v1/admin/users/{id}:
+    get:
+      summary: Get single user account summary (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: User details
+  /api/v1/admin/users/{id}/status:
+    patch:
+      summary: Suspend or reactivate a user account (ADMIN only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Status updated
+  /api/v1/admin/audit-logs:
+    get:
+      summary: Retrieve latest 100 security & circulation audit events (ADMIN only)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Audit log entries
