@@ -1,73 +1,69 @@
-package com.lib.app.controller;
+package com.university.library.controller;
 
+import com.university.library.domain.enums.LoanStatus;
+import com.university.library.dto.ApiResponse;
+import com.university.library.dto.LoanDtos.LoanDto;
+import com.university.library.dto.StaffDtos.ReminderResultDto;
+import com.university.library.dto.StaffDtos.StaffDashboardDto;
+import com.university.library.security.SecurityUser;
+import com.university.library.service.StaffService;
 import java.util.List;
-
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.lib.app.DTOs.STAFF.CreateStaffRequest;
-import com.lib.app.DTOs.STAFF.StaffResponse;
-import com.lib.app.service.UserDetailsService;
-import com.lib.app.DTOs.STUDENTS.StudentResponse;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-
 @RestController
-@RequiredArgsConstructor
-@RequestMapping("/api/staff")
+@RequestMapping("/api/v1/staff")
+@PreAuthorize("hasAnyRole('STAFF','ADMIN')")
 public class StaffController {
-    private final UserDetailsService staffService;
 
-    @GetMapping("/all")
-    public List<StaffResponse> getAllStaff() {
-        return staffService.getAllStaff();
+    private final StaffService staffService;
+
+    public StaffController(StaffService staffService) {
+        this.staffService = staffService;
     }
 
-    @GetMapping("/student/all")
-    public List<StudentResponse> getAllStudents(){
-        return staffService.getAllStudents();
+    @GetMapping("/dashboard")
+    public ApiResponse<StaffDashboardDto> dashboard() {
+        return ApiResponse.ok(staffService.getDashboard());
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<StaffResponse> getById(@PathVariable Long id){
-        StaffResponse response = staffService.getStaffById(id);
-
-        return ResponseEntity.status(HttpStatus.FOUND).body(response);
+    @GetMapping("/loans")
+    public ApiResponse<List<LoanDto>> allLoans(
+            @RequestParam(name = "status", required = false) LoanStatus status
+    ) {
+        return ApiResponse.ok(staffService.getAllLoans(status));
     }
 
-    @GetMapping("/{employeeNumber}")
-    public ResponseEntity<StaffResponse> getByEmployeeNumber(@PathVariable String employeeNumber){
-
-        StaffResponse response = staffService.getByEmployeeNumber(employeeNumber);
-
-        return ResponseEntity.status(HttpStatus.FOUND).body(response);
-    }
-    
-    @PostMapping
-    public ResponseEntity<StaffResponse> createStaff(@Valid @RequestBody CreateStaffRequest request){
-        StaffResponse response = staffService.createStaff(request);
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    @PostMapping("/loans/{id}/confirm-pickup")
+    public ApiResponse<LoanDto> confirmPickup(
+            @PathVariable Long id,
+            @AuthenticationPrincipal SecurityUser currentUser
+    ) {
+        return ApiResponse.ok("Pickup confirmed. Loan is now active.",
+                staffService.confirmPickup(id, currentUser.getEmail()));
     }
 
-    @DeleteMapping("/delete/{id}")
-    public ResponseEntity<StaffResponse> deleteById(@PathVariable Long id){
-        StaffResponse response = staffService.deleteStaffById(id);
-
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+    @PostMapping("/loans/{id}/return")
+    public ApiResponse<LoanDto> processReturn(
+            @PathVariable Long id,
+            @AuthenticationPrincipal SecurityUser currentUser
+    ) {
+        return ApiResponse.ok("Return processed and copy inventory updated.",
+                staffService.processReturn(id, currentUser.getEmail()));
     }
 
-    @DeleteMapping("/delete/{employeeNumber}")
-    public ResponseEntity<StaffResponse> deleteByEmployeeNumber(@PathVariable String employeeNumber){
-        StaffResponse response = staffService.deleteByEmployeeNumber(employeeNumber);
-        
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+    @PostMapping("/loans/{id}/remind")
+    public ApiResponse<ReminderResultDto> remind(
+            @PathVariable Long id,
+            @AuthenticationPrincipal SecurityUser currentUser
+    ) {
+        ReminderResultDto result = staffService.sendOverdueReminder(id, currentUser.getEmail());
+        return ApiResponse.ok(result.message(), result);
     }
 }
