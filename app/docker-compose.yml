@@ -1,0 +1,37 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: library-mysql
+    environment:
+      MYSQL_DATABASE: library_db
+      MYSQL_USER: ${MYSQL_USER:-library_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-library_dev_pass}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_dev_pass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: library-app
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      MYSQL_URL: jdbc:mysql://mysql:3306/library_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      MYSQL_USER: ${MYSQL_USER:-library_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-library_dev_pass}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-docker-secret-key-replace-in-production-2026!}
+      LIBRARY_SEED_ENABLED: "true"
+    ports:
+      - "8080:8080"
+
+volumes:
+  mysql_data:
